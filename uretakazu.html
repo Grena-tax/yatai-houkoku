@@ -8,7 +8,7 @@ h1{font-size:20px;margin:0 0 6px}#msg{color:#555;font-size:14px;min-height:20px;
 .plus{flex:1;font-size:21px;line-height:1.3;padding:16px 10px;border:0;border-radius:14px;background:#d33;color:#fff;text-align:left}
 .plus .n{float:right;font-size:28px;font-weight:bold}
 .minus{width:68px;font-size:26px;border:0;border-radius:14px;background:#e5e5e5;color:#333}
-button:active{opacity:.7}
+button:active{opacity:.6;transform:scale(.98)}button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 </style></head><body>
 <h1 id="ttl">読みこみ中です…</h1>
 <p id="msg"></p>
@@ -17,20 +17,26 @@ button:active{opacity:.7}
 // ▼ここだけ変更：GASのURL
 var API="https://script.google.com/macros/s/AKfycbxZ03XpxcSX_b4Fi5AvAD4rALMjODtvwWT_ELBnnrqIoMQHu4dIxvxclS3FKsBRYtPX/exec";
 var S=new URLSearchParams(location.search).get("s")||"";
-var busy=false;
+var C={},Q=[],sending=false;
 function get(q){return fetch(API+"?"+q,{credentials:"omit"}).then(function(r){return r.json();});}
 function esc(s){var d=document.createElement("div");d.textContent=String(s);return d.innerHTML;}
-function show(c){document.querySelectorAll("[data-n]").forEach(function(e){e.textContent=c[e.getAttribute("data-n")]||0;});}
-function tap(i,d,name){if(busy)return;busy=true;var m=document.getElementById("msg");m.textContent="送っています…";
- get("api=tap&s="+encodeURIComponent(S)+"&item="+encodeURIComponent(name)+"&d="+d).then(function(j){show(j.counts||{});m.textContent=name+(d>0?" を1つ足しました":" を1つ減らしました");})
- .catch(function(){m.textContent="送れませんでした。もう一度押してください。";}).finally(function(){busy=false;});}
+function show(){document.querySelectorAll("[data-n]").forEach(function(e){e.textContent=C[e.getAttribute("data-n")]||0;});}
+function note(t){document.getElementById("msg").textContent=t;}
+function save(){try{localStorage.setItem("q_"+S,JSON.stringify(Q));}catch(e){}}
+function send(){if(sending||!Q.length)return;sending=true;var x=Q[0];
+ get("api=tap&s="+encodeURIComponent(S)+"&item="+encodeURIComponent(x.n)+"&d="+x.d).then(function(j){Q.shift();save();sending=false;
+  if(!Q.length&&j.counts){C=j.counts;show();}send();})
+ .catch(function(){sending=false;note("電波が弱いので、あとで送ります（"+Q.length+"件）");setTimeout(send,5000);});}
+function tap(name,d){if(d<0&&!(C[name]>0))return;C[name]=(C[name]||0)+d;show();Q.push({n:name,d:d});save();
+ note(name+(d>0?"　＋1":"　−1"));send();}
+try{Q=JSON.parse(localStorage.getItem("q_"+S)||"[]")||[];}catch(e){Q=[];}
 get("api=menu&s="+encodeURIComponent(S)).then(function(j){
  if(j.error){document.getElementById("ttl").textContent=j.error;return;}
  document.getElementById("ttl").textContent=j.place+"　売れたら押す";
- document.getElementById("msg").textContent="売れた物を1回押します。まちがえたら「－」。";
+ note("売れた物を1回押します。まちがえたら「－」。");
  var h="";j.items.forEach(function(it,i){h+="<div class=row><button class=minus data-i="+i+" data-d=-1>－</button><button class=plus data-i="+i+" data-d=1><span class=n data-n=\""+esc(it.name)+"\">0</span>"+esc(it.name)+(it.price?"<br><small>"+it.price+"円</small>":"")+"</button></div>";});
  var b=document.getElementById("btns");b.innerHTML=h;
- b.querySelectorAll("button").forEach(function(x){x.addEventListener("click",function(){var it=j.items[+x.getAttribute("data-i")];tap(+x.getAttribute("data-i"),+x.getAttribute("data-d"),it.name);});});
- show(j.counts||{});
+ b.querySelectorAll("button").forEach(function(x){x.addEventListener("click",function(){tap(j.items[+x.getAttribute("data-i")].name,+x.getAttribute("data-d"));});});
+ C=j.counts||{};Q.forEach(function(x){C[x.n]=(C[x.n]||0)+x.d;});show();send();
 }).catch(function(){document.getElementById("ttl").textContent="読みこめませんでした。ページを開き直してください。";});
 </script></body></html>
