@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>今日の売れた数（運営）</title>
+<style>body{font-family:sans-serif;margin:0;padding:14px;color:#111}h1{font-size:20px;margin:0 0 4px}#t{color:#666;font-size:13px;margin:0 0 8px}
+.card{border:1px solid #ccc;border-radius:12px;padding:12px;margin:10px 0}.card b{font-size:18px}.it{font-size:17px;line-height:1.7}.yen{margin-top:4px}small{color:#666}</style></head><body>
+<h1>今日の売れた数</h1><p id="t"></p><div id="list">読みこみ中です…</div>
+<script>
+// ▼ここだけ変更：GASのURL
+var API="https://script.google.com/macros/s/AKfycbxZ03XpxcSX_b4Fi5AvAD4rALMjODtvwWT_ELBnnrqIoMQHu4dIxvxclS3FKsBRYtPX/exec";
+var K=new URLSearchParams(location.search).get("key")||"";
+function esc(s){var d=document.createElement("div");d.textContent=String(s);return d.innerHTML;}
+function load(){fetch(API+"?api=all&key="+encodeURIComponent(K),{credentials:"omit"}).then(function(r){return r.json();}).then(function(j){
+ var L=document.getElementById("list");if(j.error){L.textContent=j.error;return;}
+ var ks=Object.keys(j.stalls||{});if(!ks.length){L.textContent="今日はまだありません";}else{
+ L.innerHTML=ks.map(function(k){var x=j.stalls[k];return "<div class=card><b>"+esc(x.place)+"</b><div class=it>"+Object.keys(x.items).map(function(i){return esc(i)+"："+x.items[i];}).join("<br>")+"</div><div class=yen>トッピングの合計："+x.yen.toLocaleString("ja-JP")+"円</div><small>最後に押した時刻 "+esc(x.last)+"</small></div>";}).join("");}
+ document.getElementById("t").textContent="30秒ごとに新しくなります（"+new Date().toLocaleTimeString("ja-JP")+"）";
+}).catch(function(){document.getElementById("t").textContent="読みこめませんでした。30秒後にもう一度読みます。";});}
+load();setInterval(load,30000);
+</script></body></html>
