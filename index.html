@@ -33,7 +33,7 @@ items.forEach(function(it){var v=ans[it.title];h+="<tr><th>"+esc(it.title)+"</th
 h+="</table><button onclick=showForm()>直す</button><button class=main id=go onclick=go()>これで次へ（写真をつけて送る）</button><div id=msg></div>";
 document.getElementById("app").innerHTML=h;window.scrollTo(0,0);}
 function go(){var b=document.getElementById("go"),m=document.getElementById("msg");b.disabled=true;m.textContent="準備しています…";
-fetch(API+"?api=prefill&d="+encodeURIComponent(JSON.stringify(ans)),{credentials:"omit"}).then(function(r){return r.json();}).then(function(j){var u=j.url;m.innerHTML="<p class=s>最後に、開いたフォームで写真をつけて「送信」を押してください。入れた内容はもう入っています。</p>";var a=document.createElement("a");a.href=u;a.target="_top";a.className="main";a.textContent="ここを押して、写真をつけて送信する";m.appendChild(a);b.style.display="none";})
+fetch(API+"?api=prefill&d="+encodeURIComponent(JSON.stringify(ans)),{credentials:"omit"}).then(function(r){return r.json();}).then(function(j){var u=j.url;m.innerHTML="<p class=s>最後に、開いたフォームで写真をつけて「送信」を押してください。入れた内容はもう入っています。「現在の下書きで続行しますか？」と出たら「続行」を押してください。</p>";var a=document.createElement("a");a.href=u;a.target="_top";a.className="main";a.textContent="ここを押して、写真をつけて送信する";m.appendChild(a);b.style.display="none";})
 .catch(function(){b.disabled=false;m.textContent="うまくいきませんでした。もう一度押してください";});}
 </script>
 </body></html>
