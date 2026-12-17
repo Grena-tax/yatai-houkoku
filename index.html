@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>東京屋台東京 売上の報告（入力）</title></head><body>
+<style>body{font-family:sans-serif;margin:0;padding:16px;font-size:17px;line-height:1.6;color:#222}h1{font-size:20px;margin:0 0 6px}.s{color:#666;font-size:14px}.q{margin:0 0 18px}label{display:block;font-weight:bold}label.c{font-weight:normal;padding:6px 0}.r{color:#c00}
+input,textarea{width:100%;box-sizing:border-box;font-size:18px;padding:10px;border:1px solid #bbb;border-radius:8px}input[type=radio]{width:auto;margin-right:6px}.e{color:#c00;font-size:14px}
+button,a.main{display:block;width:100%;box-sizing:border-box;padding:14px;font-size:18px;border-radius:10px;border:1px solid #999;background:#fff;color:#222;margin:12px 0;text-align:center;text-decoration:none}.main{background:#d33 !important;color:#fff !important;border:none !important}
+.box{background:#f4f4f4;border-radius:10px;padding:12px;margin:0 0 16px}.ok{color:#080;font-weight:bold}.ng{color:#c00;font-weight:bold}table{width:100%;border-collapse:collapse;margin:0 0 8px}th,td{text-align:left;border-bottom:1px solid #ddd;padding:8px 4px;vertical-align:top;font-size:15px}th{width:45%;color:#555;font-weight:normal}</style>
+<div id=app>読みこみ中です…</div>
+<script>
+// ▼ここだけ変更：GASのURL
+var API="https://script.google.com/macros/s/AKfycbxEcp90lhnf83mbpEPx5wxWx25Gd3lXfDNHNjZ7LgP-wBrottb8SDJdjAYVPvRkWbHE/exec";
+var items=[],ans={};
+function esc(s){var d=document.createElement("div");d.textContent=String(s);return d.innerHTML;}
+function isCh(it){return it.type=="MULTIPLE_CHOICE"||it.type=="LIST";}
+fetch(API+"?api=items",{credentials:"omit"}).then(function(r){return r.json();}).then(function(r){items=r;showForm();}).catch(function(){document.getElementById("app").textContent="読みこめませんでした。ページを開き直してください。";});
+function showForm(){var h="<h1>売上の報告（入力）</h1><p class=s>入れ終わったら、いちばん下の「確認する」を押してください。写真はこのあとで送ります。</p>";
+items.forEach(function(it,i){h+="<div class=q id=w"+i+"><label>"+esc(it.title)+(it.req?" <b class=r>*</b>":"")+"</label>";if(it.help)h+="<div class=s>"+esc(it.help)+"</div>";
+if(isCh(it)){it.choices.forEach(function(c,k){h+="<label class=c><input type=radio name=q"+i+" value="+k+">"+esc(c)+"</label>";});}
+else if(it.type=="PARAGRAPH_TEXT"){h+="<textarea id=q"+i+" rows=3></textarea>";}
+else{var t=it.type=="DATE"?"date":it.type=="TIME"?"time":"text";h+="<input id=q"+i+" type="+t+(it.num?" inputmode=numeric":"")+">";}
+h+="<div class=e id=e"+i+"></div></div>";});
+h+="<button class=main onclick=check()>確認する</button>";document.getElementById("app").innerHTML=h;
+items.forEach(function(it,i){var v=ans[it.title];if(!v)return;if(isCh(it)){var r=document.querySelectorAll("input[name=q"+i+"]")[it.choices.indexOf(v)];if(r)r.checked=true;}else document.getElementById("q"+i).value=v;});
+window.scrollTo(0,0);}
+function val(it,i){if(isCh(it)){var r=document.querySelector("input[name=q"+i+"]:checked");return r?it.choices[+r.value]:"";}return document.getElementById("q"+i).value.trim();}
+function check(){var bad=-1;items.forEach(function(it,i){var v=val(it,i);if(it.num)v=v.replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[,，円 ]/g,"");ans[it.title]=v;var e="";
+if(it.req&&!v)e="ここを入れてください";else if(it.num&&v&&!/^[0-9]+$/.test(v))e="数字だけで入れてください";document.getElementById("e"+i).textContent=e;if(e&&bad<0)bad=i;});
+if(bad>=0){document.getElementById("w"+bad).scrollIntoView();return;}review();}
+function N(t){return Number(ans[t]||0)||0;}function yen(v){return v.toLocaleString("ja-JP")+"円";}
+function review(){var cash=N("現金の売上（円）"),pp=N("PayPayの売上（円）"),nt=N("持って行った日当（円）"),tr=N("交通費（円）"),tk=N("立て替えて引いた額（円）"),sent=N("PayPayで送った額（円）"),sh=cash-nt-tr-tk;
+var h="<h1>これで送っていいですか？</h1><p class=s>入れた内容です。まちがいがないか見てください。</p><div class=box><div>売上の合計："+yen(cash+pp)+"</div><div>"+(sh<0?"運営から払う額："+yen(-sh)+"（PayPayで送る額は0円）":"PayPayで運営に送る額："+yen(sh))+"</div>";
+h+=((sh<0?0:sh)===sent?"<div class=ok>送った額とあっています</div>":"<div class=ng>送った額（"+yen(sent)+"）と合いません。もう一度見てください</div>")+"</div><table>";
+items.forEach(function(it){var v=ans[it.title];h+="<tr><th>"+esc(it.title)+"</th><td>"+(v?esc(v):"<span class=s>なし</span>")+"</td></tr>";});
+h+="</table><button onclick=showForm()>直す</button><button class=main id=go onclick=go()>これで次へ（写真をつけて送る）</button><div id=msg></div>";
+document.getElementById("app").innerHTML=h;window.scrollTo(0,0);}
+function go(){var b=document.getElementById("go"),m=document.getElementById("msg");b.disabled=true;m.textContent="準備しています…";
+fetch(API+"?api=prefill&d="+encodeURIComponent(JSON.stringify(ans)),{credentials:"omit"}).then(function(r){return r.json();}).then(function(j){var u=j.url;m.innerHTML="<p class=s>最後に、開いたフォームで写真をつけて「送信」を押してください。入れた内容はもう入っています。</p>";var a=document.createElement("a");a.href=u;a.target="_top";a.className="main";a.textContent="ここを押して、写真をつけて送信する";m.appendChild(a);b.style.display="none";})
+.catch(function(){b.disabled=false;m.textContent="うまくいきませんでした。もう一度押してください";});}
+</script>
+</body></html>
