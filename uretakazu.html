@@ -20,7 +20,7 @@ var S=new URLSearchParams(location.search).get("s")||"";
 var C={},Q=[],sending=false;
 function get(q){return fetch(API+"?"+q,{credentials:"omit"}).then(function(r){return r.json();});}
 function esc(s){var d=document.createElement("div");d.textContent=String(s);return d.innerHTML;}
-function show(){document.querySelectorAll("[data-n]").forEach(function(e){e.textContent=C[e.getAttribute("data-n")]||0;});}
+function show(){try{localStorage.setItem("c_"+S,JSON.stringify(C));}catch(e){}document.querySelectorAll("[data-n]").forEach(function(e){e.textContent=C[e.getAttribute("data-n")]||0;});}
 function note(t){document.getElementById("msg").textContent=t;}
 function save(){try{localStorage.setItem("q_"+S,JSON.stringify(Q));}catch(e){}}
 function send(){if(sending||!Q.length)return;sending=true;var x=Q[0];
@@ -30,13 +30,20 @@ function send(){if(sending||!Q.length)return;sending=true;var x=Q[0];
 function tap(name,d){if(d<0&&!(C[name]>0))return;C[name]=(C[name]||0)+d;show();Q.push({n:name,d:d});save();
  note(name+(d>0?"　＋1":"　−1"));send();}
 try{Q=JSON.parse(localStorage.getItem("q_"+S)||"[]")||[];}catch(e){Q=[];}
-get("api=menu&s="+encodeURIComponent(S)).then(function(j){
- if(j.error){document.getElementById("ttl").textContent=j.error;return;}
+function build(j){
  document.getElementById("ttl").textContent=j.place+"　売れたら押す";
  note("売れた物を1回押します。まちがえたら「－」。");
  var h="";j.items.forEach(function(it,i){h+="<div class=row><button class=minus data-i="+i+" data-d=-1>－</button><button class=plus data-i="+i+" data-d=1><span class=n data-n=\""+esc(it.name)+"\">0</span>"+esc(it.name)+(it.price?"<br><small>"+it.price+"円</small>":"")+"</button></div>";});
  var b=document.getElementById("btns");b.innerHTML=h;
  b.querySelectorAll("button").forEach(function(x){x.addEventListener("click",function(){tap(j.items[+x.getAttribute("data-i")].name,+x.getAttribute("data-d"));});});
- C=j.counts||{};Q.forEach(function(x){C[x.n]=(C[x.n]||0)+x.d;});show();send();
-}).catch(function(){document.getElementById("ttl").textContent="読みこめませんでした。ページを開き直してください。";});
+ show();}
+var cached=null;try{cached=JSON.parse(localStorage.getItem("m_"+S)||"null");}catch(e){}
+if(cached){try{C=JSON.parse(localStorage.getItem("c_"+S)||"{}")||{};}catch(e){}build(cached);}
+get("api=menu&s="+encodeURIComponent(S)).then(function(j){
+ if(j.error){if(!cached)document.getElementById("ttl").textContent=j.error;return;}
+ try{localStorage.setItem("m_"+S,JSON.stringify({place:j.place,items:j.items}));}catch(e){}
+ C=j.counts||{};Q.forEach(function(x){C[x.n]=(C[x.n]||0)+x.d;});
+ if(!cached||JSON.stringify(cached.items)!==JSON.stringify(j.items))build(j);else show();
+ send();
+}).catch(function(){if(!cached)document.getElementById("ttl").textContent="読みこめませんでした。ページを開き直してください。";});
 </script></body></html>
