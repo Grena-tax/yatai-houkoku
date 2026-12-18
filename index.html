@@ -25,9 +25,9 @@ function val(it,i){if(isCh(it)){var r=document.querySelector("input[name=q"+i+"]
 function check(){var bad=-1;items.forEach(function(it,i){var v=val(it,i);if(it.num)v=v.replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[,，円 ]/g,"");ans[it.title]=v;var e="";
 if(it.req&&!v)e="ここを入れてください";else if(it.num&&v&&!/^[0-9]+$/.test(v))e="数字だけで入れてください";document.getElementById("e"+i).textContent=e;if(e&&bad<0)bad=i;});
 if(bad>=0){document.getElementById("w"+bad).scrollIntoView();return;}review();}
-var LBL={"立て替えて引いた額（円）":"買った物のお金（円）","立て替えの中身":"買った物","持って行った日当（円）":"もらったお給料（円）","報酬の決め方":"お給料の決め方","交通費（円）":"電車代（円）"};function L(t){return LBL[t]||t;}function N(t){return Number(ans[t]||0)||0;}function yen(v){return v.toLocaleString("ja-JP")+"円";}
-function review(){var cash=N("現金の売上（円）"),pp=N("PayPayの売上（円）"),nt=N("持って行った日当（円）"),tr=N("交通費（円）"),tk=N("立て替えて引いた額（円）"),sent=N("PayPayで送った額（円）"),sh=cash-nt-tr-tk;
-var h="<h1>これで送っていいですか？</h1><p class=s>入れた内容です。まちがいがないか見てください。</p><div class=box><div>売上の合計："+yen(cash+pp)+"</div><div>"+(sh<0?"運営があなたに払う額："+yen(-sh)+"（今日は送らなくていいです）":"PayPayで運営に送る額："+yen(sh))+"</div>";
+var LBL={"立て替えて引いた額（円）":"自分のお金で買った物（円）","立て替えの中身":"買った物","交通費（円）":"電車代（円）"};function L(t){return LBL[t]||t;}function N(t){return Number(ans[t]||0)||0;}function yen(v){return v.toLocaleString("ja-JP")+"円";}
+function review(){var cash=N("現金の売上（円）"),pp=N("PayPayの売上（円）"),nt=N("持って行った日当（円）"),tr=N("交通費（円）"),tk=N("立て替えて引いた額（円）"),sent=N("PayPayで送った額（円）"),sh=cash;
+var h="<h1>これで送っていいですか？</h1><p class=s>入れた内容です。まちがいがないか見てください。</p><div class=box><div>売上の合計："+yen(cash+pp)+"</div><div>"+(sh<0?"運営があなたに払う額："+yen(-sh)+"（今日は送らなくていいです）":"PayPayで運営に送る額（現金の売上の全部）："+yen(sh))+"</div>";
 var tg=(sh<0?0:sh),msg;if(tg===sent){msg="<div class=ok>送ったお金はぴったりです</div>"}else if(sent===0){msg="<div class=ng>まだ送っていません。<br>PayPayで"+yen(tg)+"を送ってください。<br>送ったら「直す」を押して、「PayPayで送った額」に "+tg+" と入れてください。</div>"}else if(sent<tg){msg="<div class=ng>あと"+yen(tg-sent)+"送ってください。<br>送ったら「直す」を押して、「PayPayで送った額」に "+tg+" と入れてください。</div>"}else{msg="<div class=ng>"+yen(sent-tg)+"多く入っています。<br>「直す」を押して、数字を見てください。</div>"}h+=msg+"</div><table>";
 items.forEach(function(it){var v=ans[it.title];h+="<tr><th>"+esc(L(it.title))+"</th><td>"+(v?esc(v):"<span class=s>なし</span>")+"</td></tr>";});
 h+="</table><button onclick=showForm()>直す</button><button class=main id=go onclick=go()>これで次へ（写真をつけて送る）</button><div id=msg></div>";
