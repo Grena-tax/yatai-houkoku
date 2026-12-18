@@ -28,7 +28,7 @@ if(bad>=0){document.getElementById("w"+bad).scrollIntoView();return;}review();}
 function N(t){return Number(ans[t]||0)||0;}function yen(v){return v.toLocaleString("ja-JP")+"円";}
 function review(){var cash=N("現金の売上（円）"),pp=N("PayPayの売上（円）"),nt=N("持って行った日当（円）"),tr=N("交通費（円）"),tk=N("立て替えて引いた額（円）"),sent=N("PayPayで送った額（円）"),sh=cash-nt-tr-tk;
 var h="<h1>これで送っていいですか？</h1><p class=s>入れた内容です。まちがいがないか見てください。</p><div class=box><div>売上の合計："+yen(cash+pp)+"</div><div>"+(sh<0?"運営から払う額："+yen(-sh)+"（PayPayで送る額は0円）":"PayPayで運営に送る額："+yen(sh))+"</div>";
-h+=((sh<0?0:sh)===sent?"<div class=ok>送った額とあっています</div>":"<div class=ng>送った額（"+yen(sent)+"）と合いません。もう一度見てください</div>")+"</div><table>";
+var tg=(sh<0?0:sh),msg;if(tg===sent){msg="<div class=ok>送った額もぴったりです</div>"}else if(sent===0){msg="<div class=ng>まだPayPayで送っていません。<br>PayPayで"+yen(tg)+"を送ってから、下の「直す」を押して「PayPayで送った額」に "+tg+" と入れてください</div>"}else if(sent<tg){msg="<div class=ng>送った額が"+yen(tg-sent)+"足りません。<br>PayPayであと"+yen(tg-sent)+"を送ってから、下の「直す」を押して「PayPayで送った額」に "+tg+" と入れてください</div>"}else{msg="<div class=ng>送った額が"+yen(sent-tg)+"多いです。<br>下の「直す」を押して、入れた数字をもう一度見てください</div>"}h+=msg+"</div><table>";
 items.forEach(function(it){var v=ans[it.title];h+="<tr><th>"+esc(it.title)+"</th><td>"+(v?esc(v):"<span class=s>なし</span>")+"</td></tr>";});
 h+="</table><button onclick=showForm()>直す</button><button class=main id=go onclick=go()>これで次へ（写真をつけて送る）</button><div id=msg></div>";
 document.getElementById("app").innerHTML=h;window.scrollTo(0,0);}
