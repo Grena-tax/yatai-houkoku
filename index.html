@@ -13,7 +13,7 @@ function esc(s){var d=document.createElement("div");d.textContent=String(s);retu
 function isCh(it){return it.type=="MULTIPLE_CHOICE"||it.type=="LIST";}
 fetch(API+"?api=items",{credentials:"omit"}).then(function(r){return r.json();}).then(function(r){items=r;showForm();}).catch(function(){document.getElementById("app").textContent="読みこめませんでした。ページを開き直してください。";});
 function showForm(){var h="<h1>売上の報告（入力）</h1><p class=s>入れ終わったら、いちばん下の「確認する」を押してください。写真はこのあとで送ります。</p>";
-items.forEach(function(it,i){h+="<div class=q id=w"+i+"><label>"+esc(it.title)+(it.req?" <b class=r>*</b>":"")+"</label>";if(it.help)h+="<div class=s>"+esc(it.help)+"</div>";
+items.forEach(function(it,i){h+="<div class=q id=w"+i+"><label>"+esc(L(it.title))+(it.req?" <b class=r>*</b>":"")+"</label>";if(it.help)h+="<div class=s>"+esc(it.help)+"</div>";
 if(isCh(it)){it.choices.forEach(function(c,k){h+="<label class=c><input type=radio name=q"+i+" value="+k+">"+esc(c)+"</label>";});}
 else if(it.type=="PARAGRAPH_TEXT"){h+="<textarea id=q"+i+" rows=3></textarea>";}
 else{var t=it.type=="DATE"?"date":it.type=="TIME"?"time":"text";h+="<input id=q"+i+" type="+t+(it.num?" inputmode=numeric":"")+">";}
@@ -25,11 +25,11 @@ function val(it,i){if(isCh(it)){var r=document.querySelector("input[name=q"+i+"]
 function check(){var bad=-1;items.forEach(function(it,i){var v=val(it,i);if(it.num)v=v.replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}).replace(/[,，円 ]/g,"");ans[it.title]=v;var e="";
 if(it.req&&!v)e="ここを入れてください";else if(it.num&&v&&!/^[0-9]+$/.test(v))e="数字だけで入れてください";document.getElementById("e"+i).textContent=e;if(e&&bad<0)bad=i;});
 if(bad>=0){document.getElementById("w"+bad).scrollIntoView();return;}review();}
-function N(t){return Number(ans[t]||0)||0;}function yen(v){return v.toLocaleString("ja-JP")+"円";}
+var LBL={"立て替えて引いた額（円）":"売上の現金で買った物の合計（円）","立て替えの中身":"売上の現金で買った物と値段","持って行った日当（円）":"売上の現金からもらったお給料（円）","報酬の決め方":"今日のお給料の決め方","交通費（円）":"売上の現金から使った電車代など（円）"};function L(t){return LBL[t]||t;}function N(t){return Number(ans[t]||0)||0;}function yen(v){return v.toLocaleString("ja-JP")+"円";}
 function review(){var cash=N("現金の売上（円）"),pp=N("PayPayの売上（円）"),nt=N("持って行った日当（円）"),tr=N("交通費（円）"),tk=N("立て替えて引いた額（円）"),sent=N("PayPayで送った額（円）"),sh=cash-nt-tr-tk;
 var h="<h1>これで送っていいですか？</h1><p class=s>入れた内容です。まちがいがないか見てください。</p><div class=box><div>売上の合計："+yen(cash+pp)+"</div><div>"+(sh<0?"運営から払う額："+yen(-sh)+"（PayPayで送る額は0円）":"PayPayで運営に送る額："+yen(sh))+"</div>";
 var tg=(sh<0?0:sh),msg;if(tg===sent){msg="<div class=ok>送った額もぴったりです</div>"}else if(sent===0){msg="<div class=ng>まだPayPayで送っていません。<br>PayPayで"+yen(tg)+"を送ってから、下の「直す」を押して「PayPayで送った額」に "+tg+" と入れてください</div>"}else if(sent<tg){msg="<div class=ng>送った額が"+yen(tg-sent)+"足りません。<br>PayPayであと"+yen(tg-sent)+"を送ってから、下の「直す」を押して「PayPayで送った額」に "+tg+" と入れてください</div>"}else{msg="<div class=ng>送った額が"+yen(sent-tg)+"多いです。<br>下の「直す」を押して、入れた数字をもう一度見てください</div>"}h+=msg+"</div><table>";
-items.forEach(function(it){var v=ans[it.title];h+="<tr><th>"+esc(it.title)+"</th><td>"+(v?esc(v):"<span class=s>なし</span>")+"</td></tr>";});
+items.forEach(function(it){var v=ans[it.title];h+="<tr><th>"+esc(L(it.title))+"</th><td>"+(v?esc(v):"<span class=s>なし</span>")+"</td></tr>";});
 h+="</table><button onclick=showForm()>直す</button><button class=main id=go onclick=go()>これで次へ（写真をつけて送る）</button><div id=msg></div>";
 document.getElementById("app").innerHTML=h;window.scrollTo(0,0);}
 function go(){var b=document.getElementById("go"),m=document.getElementById("msg");b.disabled=true;m.textContent="準備しています…";
